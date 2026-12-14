@@ -1,0 +1,118 @@
+---
+title: OpenTelemetry
+description: Enable OpenTelemetry trace collection for the OpenRelik server and workers with Jaeger or Google Cloud Trace.
+prev: false
+next: false
+---
+
+OpenRelik exports distributed traces from FastAPI routes and Celery workers using [`openrelik_common.telemetry`](https://github.com/openrelik/openrelik/blob/main/libs/common/openrelik_common/telemetry.py).
+
+## Set up an OpenTelemetry receiver
+
+The OpenTelemetry exporter works with [Jaeger](https://www.jaegertracing.io) and the [Google Cloud Trace API](https://cloud.google.com/trace/docs).
+
+For local testing with Jaeger, you can run a collector and OpenSearch storage container alongside OpenRelik using this non-production `docker-compose.yml` example and Jaeger's [remote-storage config example](https://github.com/jaegertracing/jaeger/blob/v2.14.0/cmd/jaeger/config-remote-storage.yaml):
+
+```yaml
+services:
+  jaeger-server:
+    container_name: jaeger
+    image: jaegertracing/jaeger:latest
+    restart: always
+    depends_on:
+      - opensearch-jaeger-storage
+    ports:
+      - "127.0.0.1:16686:16686"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+      - "127.0.0.1:5778:5778"
+      - "127.0.0.1:9411:9411"
+    volumes:
+      - ./config.yaml:/jaeger/config.yaml
+    environment:
+      QUERY_BASE_PATH: /jaeger
+    command:
+      - "--config"
+      - "/jaeger/config.yaml"
+      - "--set"
+      - "extensions.jaeger_query.base_path=/jaeger"
+
+  opensearch-jaeger-storage:
+    container_name: opensearch-jaeger-storage
+    image: opensearchproject/opensearch:2.15.0
+    ports:
+      - "127.0.0.1:9200:9200"
+    environment:
+      - discovery.type=single-node
+      - "plugins.security.disabled=true"
+      - "DISABLE_INSTALL_DEMO_CONFIG=true"
+    volumes:
+      - ./data/opensearch:/usr/share/opensearch/data/
+```
+
+## Enable tracing in Docker Compose
+
+Tracing turns on when `OPENRELIK_OTEL_MODE` starts with `otlp-`:
+
+- `otlp-grpc`: Export spans over gRPC (default endpoint `jaeger:4317`, override with `OPENRELIK_OTLP_GRPC_ENDPOINT`).
+- `otlp-http`: Export spans over HTTP (default endpoint `http://jaeger:4318/v1/traces`, override with `OPENRELIK_OTLP_HTTP_ENDPOINT`).
+- `otlp-default-gce`: Export spans to Google Cloud Trace using GCE instance credentials (recommended on GCP because it uses authenticated transport).
+
+Define a reusable YAML anchor at the top of `docker-compose.yml` for gRPC or Cloud Trace:
+
+```yaml
+x-telemetry: &telemetry
+  OPENRELIK_OTEL_MODE: otlp-grpc
+  OPENRELIK_OTLP_GRPC_ENDPOINT: jaeger:4317
+```
+
+For Google Cloud Trace on GCE:
+
+```yaml
+x-telemetry: &telemetry
+  OPENRELIK_OTEL_MODE: otlp-default-gce
+```
+
+Include `<<: *telemetry` in the `environment` block of `openrelik-server` and every worker service you want to trace (when `environment` uses mapping syntax):
+
+```yaml
+  openrelik-worker-strings:
+    container_name: openrelik-worker-strings
+    image: ghcr.io/openrelik/openrelik-worker-strings:${OPENRELIK_WORKER_STRINGS_VERSION}
+    restart: always
+    environment:
+      <<: *telemetry
+      REDIS_URL: redis://openrelik-redis:6379
+    volumes:
+      - ./data:/usr/share/openrelik/data:z
+    command: "celery --app=src.app worker --task-events --concurrency=4 --loglevel=INFO -Q openrelik-worker-strings"
+```
+
+## Instrument a custom worker
+
+In `src/app.py`, initialize telemetry before instrumenting Celery:
+
+```python
+import os
+from celery.app import Celery
+from openrelik_common import telemetry
+from openrelik_common.celery_utils import configure_celery_app
+
+telemetry.setup_telemetry("openrelik-worker-example")
+
+REDIS_URL = os.getenv("REDIS_URL")
+celery = Celery(broker=REDIS_URL, backend=REDIS_URL, include=["src.tasks"])
+configure_celery_app(celery)
+telemetry.instrument_celery_app(celery)
+```
+
+In `src/tasks.py`, record task inputs, commands, or custom attributes on the active span:
+
+```python
+from openrelik_common import telemetry
+
+@celery.task(bind=True, name=TASK_NAME, metadata=TASK_METADATA)
+def example_task(self, ...):
+    telemetry.add_attribute_to_current_span("task_config", task_config)
+    telemetry.add_attribute_to_current_span("generated_command", command)
+```

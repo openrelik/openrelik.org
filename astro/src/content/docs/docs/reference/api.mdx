@@ -1,0 +1,62 @@
+---
+title: REST API
+description: Authenticate with OpenRelik API keys, inspect the OpenAPI specification, and call /api/v1 endpoints.
+prev: false
+next: false
+---
+
+OpenRelik exposes a FastAPI REST interface under `/api/v1/` alongside an unauthenticated `/healthz` health check.
+
+## Interactive OpenAPI schema
+
+When `openrelik-server` is running locally, inspect or download the live schema at:
+
+- **Swagger UI**: `http://localhost:8710/api/v1/docs`
+- **OpenAPI JSON**: `http://localhost:8710/api/v1/openapi.json`
+- **Health check**: `http://localhost:8710/healthz`
+
+## API key authentication
+
+Generate an API key from your user profile in the OpenRelik web UI. API keys are refresh tokens (`aud: api-client`) that you exchange for short-lived access tokens (5-minute default TTL) before calling `/api/v1/*`:
+
+1. Send your API key in the `x-openrelik-refresh-token` header to `GET /auth/refresh`.
+2. Read `new_access_token` from the JSON response.
+3. Pass `x-openrelik-access-token: <ACCESS_TOKEN>` on subsequent `/api/v1/` requests.
+
+```bash
+# 1. Exchange an API key for an access token
+ACCESS_TOKEN=$(
+  curl -fsS \
+    -H "x-openrelik-refresh-token: $OPENRELIK_API_KEY" \
+    http://localhost:8710/auth/refresh \
+  | jq -r '.new_access_token'
+)
+
+# 2. Call /api/v1 endpoints using the access token
+curl -fsS \
+  -H "x-openrelik-access-token: $ACCESS_TOKEN" \
+  http://localhost:8710/api/v1/users/me | jq .
+```
+
+Send either header tokens or browser cookies on a request, not both at once.
+
+## Core endpoint groups
+
+All routes below live under `/api/v1` and require an authenticated user:
+
+| Prefix | Purpose |
+| :--- | :--- |
+| `/users` | Current user profile and API key management |
+| `/groups` | Group listings and membership |
+| `/configs` | Server configuration metadata exposed to clients |
+| `/files` | Upload, download, streaming download, file metadata, hashes, summaries, and annotations |
+| `/folders` | Root folders, case folders (`case_reference`), subfolders, and role sharing |
+| `/folders/{folder_id}/workflows` | Create, run, copy, and inspect folder-scoped workflows |
+| `/workflows` | Workflow templates and registered worker task definitions |
+| `/taskqueue` | Worker queue inspection |
+| `/metrics` | Usage and task metrics |
+
+## Official client libraries
+
+- **Go CLI**: [`openrelik/openrelik-cli`](https://github.com/openrelik/openrelik-cli) (used by humans and `SKILL.md`-driven agents).
+- **Python SDK**: [`openrelik-python-client`](https://github.com/openrelik/openrelik/tree/main/libs/python-client) (`libs/python-client` in the monorepo).

@@ -1,0 +1,111 @@
+---
+title: Reverse proxy with Nginx
+description: Serve OpenRelik behind Nginx with TLS termination for the web UI, API, and auth routes.
+prev: false
+next: false
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Place Nginx in front of OpenRelik to terminate HTTPS and route browser traffic (`/`), API calls (`/api/v1/`), and OAuth callbacks (`/auth/`, `/login/`) on a single origin.
+
+## Prerequisites
+
+- A working OpenRelik server installed via the [installation guide](/docs/get-started/install/).
+- Nginx installed on the host.
+- A domain name (or static IP) pointing to the host, plus TLS certificates (for example from [Let's Encrypt](https://certbot.eff.org/)).
+
+## Update OpenRelik configuration
+
+<Steps>
+
+1. Update `OPENRELIK_SERVER_URL` in `config.env` inside your OpenRelik directory:
+
+   ```ini
+   OPENRELIK_SERVER_URL=https://<YOUR_SERVER_NAME_OR_IP>
+   ```
+
+2. Update `[server]` in `config/settings.toml` so redirects and CORS match your external origin:
+
+   ```toml
+   [server]
+   api_server_url = "https://<YOUR_SERVER_NAME_OR_IP>"
+   ui_server_url = "https://<YOUR_SERVER_NAME_OR_IP>"
+   allowed_origins = ["https://<YOUR_SERVER_NAME_OR_IP>"]
+   ```
+
+3. Restart OpenRelik to apply the updated URLs:
+
+   ```bash
+   docker compose up -d
+   ```
+
+</Steps>
+
+## Create the Nginx site configuration
+
+<Aside type="caution">
+Nginx limits request body size to `1M` by default. Raise `client_max_body_size` (or set `client_max_body_size 0;` to disable the limit) so large disk images and forensic archives can upload through `/api/v1/`.
+</Aside>
+
+Create `/etc/nginx/sites-available/openrelik`:
+
+```nginx
+server {
+    listen 80;
+    # listen 443 ssl;
+    server_name <YOUR_SERVER_NAME_OR_IP>;
+
+    # ssl_certificate <PATH_TO_TLS_CERT>.crt;
+    # ssl_certificate_key <PATH_TO_TLS_KEY>.key;
+
+    location /auth/ {
+        proxy_pass http://127.0.0.1:8710/auth/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Cookie $http_cookie;
+    }
+
+    location /login/ {
+        proxy_pass http://127.0.0.1:8710/login/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Cookie $http_cookie;
+    }
+
+    location /api/v1/ {
+        proxy_pass http://127.0.0.1:8710/api/v1/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Cookie $http_cookie;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        client_max_body_size 0;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8711/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Cookie $http_cookie;
+    }
+}
+```
+
+Replace `<YOUR_SERVER_NAME_OR_IP>` with your hostname or IP. When enabling TLS, uncomment `listen 443 ssl;` and the certificate lines, or let Certbot manage the HTTPS block.
+
+## Enable and reload Nginx
+
+```bash
+sudo ln -s /etc/nginx/sites-available/openrelik /etc/nginx/sites-enabled/openrelik
+sudo nginx -t
+sudo systemctl reload nginx
+```

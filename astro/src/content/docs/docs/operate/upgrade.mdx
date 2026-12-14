@@ -1,0 +1,82 @@
+---
+title: Upgrade OpenRelik
+description: Back up PostgreSQL, pull updated OpenRelik images, and run Alembic database migrations.
+prev: false
+next: false
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Upgrade OpenRelik by pulling new container images (or updating tags in `config.env`), restarting the Compose stack, and running Alembic migrations against PostgreSQL.
+
+## Back up your database
+
+<Aside type="caution">
+Back up your PostgreSQL database before applying updates or running schema migrations.
+</Aside>
+
+From your OpenRelik deployment directory (where `config.env` and `docker-compose.yml` live), dump the database using credentials from `config.env`:
+
+```bash
+set -a && source config.env && set +a
+docker compose exec openrelik-postgres pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB" > openrelik-backup.sql
+```
+
+## Apply patch updates
+
+If `config.env` tracks a floating platform minor tag (for example `OPENRELIK_VERSION=0.18`), component patch images publish under that same minor tag. Pull the latest patch images and recreate updated containers:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+## Upgrade to a new minor release or pin versions
+
+To move to a new minor release or pin individual services, update the tags in `config.env` before pulling and restarting.
+
+Core platform variables:
+
+```ini
+OPENRELIK_VERSION=0.18
+
+# Optional per-component overrides:
+# OPENRELIK_SERVER_VERSION=0.18.1
+# OPENRELIK_UI_VERSION=0.18.3
+```
+
+Worker variables (set any workers present in your `docker-compose.yml`):
+
+```ini
+OPENRELIK_WORKER_STRINGS_VERSION=0.18
+OPENRELIK_WORKER_GREP_VERSION=0.18
+OPENRELIK_WORKER_PLASO_VERSION=0.18
+OPENRELIK_WORKER_EXTRACTION_VERSION=0.18
+```
+
+Check the [Changelog](/changelog/) before bumping minor versions for any breaking config changes or added environment variables.
+
+Then pull and restart:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+## Run database migrations
+
+<Steps>
+
+1. Apply pending Alembic migrations inside `openrelik-server`:
+
+   ```bash
+   docker compose exec openrelik-server bash -c "cd /app/openrelik/datastores/sql && alembic upgrade head"
+   ```
+
+2. Confirm all containers are running and healthy:
+
+   ```bash
+   docker compose ps
+   ```
+
+</Steps>

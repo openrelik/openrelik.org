@@ -1,0 +1,54 @@
+---
+title: AI agents and SKILL.md
+description: Give AI agents structured access to OpenRelik workers using generated SKILL.md files, JSON CLI output, and verifiable hashes.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+AI agents can drive OpenRelik through generated `SKILL.md` files, JSON CLI output, or the HTTP REST API.
+
+## Generate a SKILL.md file
+
+The CLI includes a `skill install` command that queries your active OpenRelik server for its registered workers and generates a `SKILL.md` tailored to that deployment. The generated skill teaches an agent how to check authentication, inspect folders and files, run and chain workers, check exit codes, and read derived outputs.
+
+```bash
+# Install globally for Gemini CLI (~/.gemini/skills/openrelik/SKILL.md)
+openrelik skill install --harness gemini
+
+# Install globally for Claude Code
+openrelik skill install --harness claude
+
+# Install inside the current project directory
+openrelik skill install --local --harness generic
+```
+
+Supported `--harness` targets are `generic`, `codex`, `gemini`, `claude`, `opencode`, `pi`, and `copilot`. Pass a custom directory argument after `skill install` to write the file elsewhere.
+
+When `openrelik` is on your `PATH`, the generated skill sets read-only `allowed-tools` (such as `folder list`, `file info`, and `workflow status`) so harnesses that support pre-approved commands can inspect cases without prompting, while uploads, worker runs, sharing, and downloads still require approval.
+
+<Aside type="tip">
+Re-run `openrelik skill install` whenever you add or remove workers on the server so the skill list stays current. Agents inspect individual worker flags at runtime with `openrelik run <worker> --help`.
+</Aside>
+
+## Structured output and hash verification
+
+Pass `--format json` so agent scripts can parse IDs, statuses, and checksums deterministically without scraping human tables:
+
+```bash
+# Run a worker and capture output file IDs and SHA-256 verification
+openrelik run strings --case case-123 evidence/sample.bin --format json
+```
+
+For `openrelik run`, the JSON output includes workflow `status` and a `downloaded` array with each file's `file_id`, local `path`, `size`, `sha256`, and `verified` boolean (`true` when the downloaded bytes match the server SHA-256).
+
+Agents can also:
+
+- Scope all operations to one investigation using `--case <REF>` so files cannot leave the case folder.
+- Preview complex pipelines with `--dry-run` before submitting tasks to Celery.
+- Branch error handling on explicit exit codes (`3` not found, `4` auth/permission, `5` retryable server error) listed in the [CLI user guide](/docs/guides/cli/#global-flags-and-exit-codes).
+- Inspect source metadata from the server with `openrelik file info <FILE_ID> --format json`.
+
+## Alternative interfaces
+
+- Agents running without shell access to `openrelik-cli` can authenticate with an API key and call `/api/v1` directly. See the [REST API reference](/docs/reference/api/).
+- The OpenRelik monorepo includes an optional Model Context Protocol server (`mcp/`) that runs alongside the stack via Docker Compose profiles.

@@ -1,0 +1,106 @@
+---
+title: Build a worker
+description: Worker contract, Celery app configuration, task metadata schema, output registration, and telemetry.
+prev: false
+next: false
+---
+
+Each OpenRelik worker is a Python package running Celery in its own container, connected to Redis and `/usr/share/openrelik/data`. You can inspect existing implementations under [`workers/`](https://github.com/openrelik/openrelik/tree/main/workers) (for example `workers/strings`).
+
+## Celery application (`src/app.py`)
+
+Configure Celery with `configure_celery_app` from `openrelik_common.celery_utils` so task metadata and broker settings match what `openrelik-server` expects:
+
+```python
+import os
+
+from celery.app import Celery
+from openrelik_common import telemetry
+from openrelik_common.celery_utils import configure_celery_app
+
+telemetry.setup_telemetry("openrelik-worker-example")
+
+REDIS_URL = os.getenv("REDIS_URL")
+celery = Celery(broker=REDIS_URL, backend=REDIS_URL, include=["src.tasks"])
+configure_celery_app(celery)
+telemetry.instrument_celery_app(celery)
+```
+
+Start the worker on a dedicated queue named after your worker:
+
+```bash
+celery --app=src.app worker --task-events --concurrency=4 --loglevel=INFO -Q openrelik-worker-example
+```
+
+## Task definition (`src/tasks.py`)
+
+A worker task declares `TASK_NAME`, `TASK_METADATA` (used by the API server, web UI, and `openrelik-cli` to render forms and CLI flags), and calls helpers from [`openrelik-worker-common`](https://github.com/openrelik/openrelik/tree/main/libs/worker-common):
+
+```python
+import subprocess
+
+from openrelik_common import telemetry
+from openrelik_worker_common.file_utils import create_output_file
+from openrelik_worker_common.task_utils import create_task_result, get_input_files
+
+from .app import celery
+
+TASK_NAME = "openrelik-worker-example.tasks.run"
+
+TASK_METADATA = {
+    "display_name": "Example Worker",
+    "description": "Process input files and write a text report",
+    "task_config": [
+        {
+            "name": "pattern",
+            "label": "Search pattern",
+            "description": "Optional pattern passed to the underlying tool",
+            "type": "text",
+            "value": "",
+            "required": False,
+        }
+    ],
+}
+
+
+@celery.task(bind=True, name=TASK_NAME, metadata=TASK_METADATA)
+def run(
+    self,
+    pipe_result: str = None,
+    input_files: list = None,
+    output_path: str = None,
+    workflow_id: str = None,
+    task_config: dict = None,
+) -> str:
+    input_files = get_input_files(pipe_result, input_files or [])
+    output_files = []
+    task_config = task_config or {}
+
+    telemetry.add_attribute_to_current_span("task_config", task_config)
+
+    for input_file in input_files:
+        output_file = create_output_file(
+            output_path,
+            display_name=f"{input_file.get('display_name')}.out.txt",
+        )
+        command = ["example-tool", input_file.get("path")]
+        telemetry.add_attribute_to_current_span("generated_command", command)
+
+        with open(output_file.path, "w") as fh:
+            subprocess.run(command, stdout=fh, check=True)
+
+        output_files.append(output_file.to_dict())
+
+    return create_task_result(
+        output_files=output_files,
+        workflow_id=workflow_id,
+        meta={},
+    )
+```
+
+Contract requirements:
+
+- Call `get_input_files(pipe_result, input_files or [])` so the task accepts both standalone files and chained `--then` outputs.
+- Allocate every derived file with `create_output_file(output_path, display_name=...)` and append `output_file.to_dict()` to `output_files` instead of modifying input files.
+- Emit progress updates on long-running tools via `self.send_event("task-progress", data={...})`.
+- Mount the shared artifact volume at `/usr/share/openrelik/data` in the container so `input_file.get("path")` and `output_path` resolve identically across services.

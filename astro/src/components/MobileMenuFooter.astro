@@ -1,0 +1,74 @@
+---
+import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+---
+
+<nav class="mobile-site-links" aria-label="Site sections">
+  <a href="/workers/">Workers</a>
+  <a href="/changelog/">Changelog</a>
+  <a
+    href="https://github.com/openrelik/"
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    GitHub ↗
+  </a>
+</nav>
+
+<div class="mobile-preferences sl-flex">
+  <div class="social-icons">
+    <SocialIcons />
+  </div>
+  <ThemeSelect />
+  <LanguageSelect />
+</div>
+
+<style>
+  @layer starlight.core {
+    .mobile-site-links {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      border-top: 1px solid var(--sl-color-gray-6);
+      padding: 0.75rem 0;
+    }
+
+    .mobile-site-links a {
+      display: flex;
+      align-items: center;
+      min-block-size: 2.25rem;
+      color: var(--sl-color-gray-2);
+      text-decoration: none;
+      font-size: var(--sl-text-sm);
+      font-weight: 500;
+    }
+
+    .mobile-site-links a:hover,
+    .mobile-site-links a:focus-visible {
+      color: var(--sl-color-white);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+
+    .social-icons {
+      display: flex;
+      margin-inline-end: auto;
+      gap: 1rem;
+      align-items: center;
+      padding-block: 1rem;
+    }
+
+    .social-icons:empty {
+      display: none;
+    }
+
+    .mobile-preferences {
+      justify-content: space-between;
+      flex-wrap: wrap;
+      border-top: 1px solid var(--sl-color-gray-6);
+      column-gap: 1rem;
+      padding: 0.5rem 0;
+    }
+  }
+</style>

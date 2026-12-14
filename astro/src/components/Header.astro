@@ -16,8 +16,8 @@ const { hasSidebar } = Astro.locals.starlightRoute;
     <SiteTitle />
   </div>
 
-  <nav class="header-tabs sl-hidden md:sl-flex">
-    <a href="/docs/">Docs</a>
+  <nav class="header-tabs sl-hidden md:sl-flex" aria-label="Primary">
+    <a href="/docs/" aria-current="page">Docs</a>
     <a href="/workers/">Workers</a>
     <a href="/changelog/">Changelog</a>
   </nav>
@@ -62,6 +62,13 @@ const { hasSidebar } = Astro.locals.starlightRoute;
 
   .header-tabs a:hover {
     color: var(--sl-color-white);
+  }
+
+  .header-tabs a[aria-current="page"] {
+    color: var(--sl-color-white);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
   }
 
   /* Keep the right side items grouped */

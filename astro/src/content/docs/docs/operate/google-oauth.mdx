@@ -1,0 +1,65 @@
+---
+title: Google OAuth
+description: Configure Google OAuth sign-in, user allowlists, and Google Workspace domain restrictions.
+prev: false
+next: false
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Enable Google OAuth so users can sign in to OpenRelik with Google accounts or Google Workspace identities.
+
+## Create OAuth credentials
+
+Follow Google's [Create OAuth client ID credentials guide](https://developers.google.com/workspace/guides/create-credentials#oauth-client-id) in your Google Cloud project:
+
+<Steps>
+
+1. Create a Google Cloud project or open an existing one.
+
+2. Navigate to **APIs & Services -> Credentials**.
+
+3. Select **+ CREATE CREDENTIALS -> OAuth client ID** and choose **Web application**.
+
+4. Under **Authorized redirect URIs**, add your OpenRelik callback URL:
+
+   - Localhost: `http://localhost:8710/auth/google`
+   - Behind HTTPS reverse proxy: `https://<YOUR_SERVER_NAME_OR_IP>/auth/google`
+
+5. Click **Create** and copy the generated **Client ID** and **Client secret**.
+
+</Steps>
+
+## Configure OpenRelik
+
+<Steps>
+
+1. Edit the `[auth.google]` section in `config/settings.toml`:
+
+   ```toml
+   [auth.google]
+   client_id = "<CLIENT_ID>"
+   client_secret = "<CLIENT_SECRET>"
+   allowlist = ["analyst@gmail.com"]
+   ```
+
+   Optional restrictions inside `[auth.google]`:
+
+   - Set `workspace_domain = "example.com"` to accept only accounts from that Google Workspace domain.
+   - Set `public_access = true` to permit any authenticated Google user (scoped to `workspace_domain` if set) instead of checking `allowlist`.
+
+2. Enable Google login in the web UI by updating `OPENRELIK_AUTH_METHODS` in `config.env` (comma-separated):
+
+   ```ini
+   OPENRELIK_AUTH_METHODS=local,google
+   ```
+
+   To disable local username/password sign-in, set `OPENRELIK_AUTH_METHODS=google`.
+
+3. Restart the server and UI containers to load the updated settings:
+
+   ```bash
+   docker compose up -d
+   ```
+
+</Steps>

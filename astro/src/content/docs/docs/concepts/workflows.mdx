@@ -1,0 +1,54 @@
+---
+title: Workflows and lineage
+description: Folders, case folders, immutable file hashes, workflow execution topologies, and reusable templates.
+---
+
+OpenRelik organizes investigations around folders, immutable artifacts, and directed task graphs so every derived file traces back to its inputs and processing steps.
+
+## Folders, cases, and access control
+
+Files live in hierarchical folders. Folders support three access roles (`viewer`, `editor`, and `owner`) assignable to individual users or groups. Sharing a folder grants access to all files and subfolders inside it; individual files are not shared outside their folder.
+
+A **case folder** marks a root folder with a unique normalized `case_reference` (for example `case-123`). Both the web UI and the CLI `--case` flag use this reference to keep uploads and workflow outputs under one root per investigation.
+
+## Files and lineage
+
+Uploaded source files remain unmodified on storage. OpenRelik records file metadata (filename, size, data type, SHA-256 hash) in PostgreSQL and assigns each file a numeric ID.
+
+When a workflow runs on a file:
+
+- Each task records its **input files**, **output files**, **worker task name**, and **task parameters**.
+- Derived output files become first-class OpenRelik files that can be previewed, downloaded, hashed, or fed into downstream tasks.
+- Clients can inspect a file's hash (`openrelik file info <FILE_ID>`) and verify downloaded files (`openrelik run ... --format json` reports `"verified": true` when the local SHA-256 matches the server).
+
+By default, background hashing hashes files up to 5 GB (`[server.hashing].max_file_size` in `config/settings.toml`) so multi-terabyte disk images do not stall the hashing queue.
+
+## Workflow topologies
+
+Workers compose into pipelines using three execution patterns.
+
+### Chain (sequential)
+
+Tasks run one after another, passing the output files from each task as input to the next. In the CLI, chain workers with `--then`:
+
+```bash
+openrelik run strings --then grep --regex "password" 100
+```
+
+### Group (parallel)
+
+Multiple workers run concurrently on the same input files. In the CLI, run workers in parallel with `--and`:
+
+```bash
+openrelik run strings --and capa 100
+```
+
+### Chord (fan-out, fan-in)
+
+Parallel tasks execute concurrently, then their combined outputs pass into a single downstream task for aggregation or post-processing.
+
+Add `--dry-run` to any `openrelik run` command to print the workflow JSON specification without submitting it.
+
+## Workflow templates
+
+Any saved workflow structure can be saved as a **workflow template** in the UI and reused across new files or cases from the UI or via `openrelik template list` and `openrelik workflow create --template <ID>`. Creators and administrators can also delete unused templates.

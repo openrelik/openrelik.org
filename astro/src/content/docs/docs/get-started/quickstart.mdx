@@ -1,0 +1,79 @@
+---
+title: Quickstart
+description: Upload a sample file, run your first worker from the web UI or CLI, and verify output lineage.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+After [installing OpenRelik](/docs/get-started/install/), you can test the pipeline using either the web UI or the CLI. A default installation includes four starter workers: `strings`, `grep`, `plaso`, and `extraction`.
+
+## Log in
+
+Open `http://localhost:8711/` in your browser and sign in with username `admin` and the password printed at the end of `install.sh`.
+
+Create a sample file locally if you do not have a test artifact handy:
+
+```bash
+printf 'investigation-token-42\nadmin_secret=test\n' > sample.bin
+```
+
+## Run your first worker in the web UI
+
+<Steps>
+
+1. Create a new root folder (for example `Quickstart`).
+
+2. Open the folder and upload `sample.bin`. OpenRelik stores the original file and computes its SHA-256 hash in the background.
+
+3. Create a workflow on `sample.bin`, add the **Strings** task, and start the workflow.
+
+4. Open the completed workflow to inspect the task status, executed settings, and derived output files (`sample.bin.ASCII_strings` and `sample.bin.UTF16LE_strings`). Click any derived file to verify its source input and hash.
+
+</Steps>
+
+## Run your first worker from the CLI
+
+<Steps>
+
+1. Install `openrelik-cli`:
+
+   ```bash
+   brew tap openrelik/openrelik-cli
+   brew install openrelik-cli
+   ```
+
+   On Linux, download the binary from the [openrelik-cli releases](https://github.com/openrelik/openrelik-cli/releases) page.
+
+2. Generate an API key in the OpenRelik web UI under your user profile, then authenticate the CLI:
+
+   ```bash
+   openrelik auth login http://localhost:8710
+   ```
+
+3. Refresh the local worker cache from your server:
+
+   ```bash
+   openrelik worker list
+   ```
+
+4. Upload `sample.bin`, run the `strings` worker, and request structured JSON output:
+
+   ```bash
+   openrelik run strings sample.bin --format json
+   ```
+
+   The CLI uploads `sample.bin`, waits for the workflow to finish, downloads the final output files, and prints JSON containing each downloaded file's `file_id`, local `path`, `size`, `sha256`, and `verified` flag showing whether the local digest matches the server record.
+
+5. Inspect the server metadata and hashes for any file ID returned above:
+
+   ```bash
+   openrelik file info <FILE_ID>
+   ```
+
+</Steps>
+
+## Next steps
+
+- Learn how workflows, case folders, and file lineage work in [Workflows and lineage](/docs/concepts/workflows/).
+- Connect an AI coding assistant using [AI agents and SKILL.md](/docs/guides/agents/).
+- Add more forensic tools from the [workers directory](/workers/) with [Adding workers](/docs/guides/workers/).
