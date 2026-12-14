@@ -1,28 +1,81 @@
-/* Global */
+/* Global design tokens shared with landing.css */
+@import "./tokens.css";
 
-.header, .sidebar-pane, .right-sidebar {
+:root {
+  --sl-font: var(--or-font-sans);
+  --sl-font-mono: var(--or-font-mono);
+  --sl-nav-height: var(--or-nav-height);
+
+  --sl-color-bg: var(--or-bg-dark);
+  --sl-color-bg-nav: var(--or-bg-dark);
+  --sl-color-bg-sidebar: var(--or-bg-dark);
+  --sl-color-bg-inline-code: var(--or-surface-dark);
+  --sl-color-black: var(--or-bg-dark);
+  --sl-color-gray-6: var(--or-surface-dark);
+  --sl-color-gray-5: var(--or-border-dark);
+  --sl-color-gray-4: var(--or-border-strong-dark);
+  --sl-color-gray-3: var(--or-ink-muted-dark);
+  --sl-color-gray-2: var(--or-ink-secondary-dark);
+  --sl-color-gray-1: var(--or-ink-dark);
+  --sl-color-white: var(--or-white);
+  --sl-color-accent-low: var(--or-accent-low-dark);
+  --sl-color-accent: var(--or-accent-dark);
+  --sl-color-accent-high: var(--or-accent-high-dark);
+  --sl-color-hairline-light: var(--or-border-dark);
+  --sl-color-hairline: var(--or-border-dark);
+  --sl-color-text: var(--or-ink-secondary-dark);
+  --sl-color-text-accent: var(--or-accent-dark);
+}
+
+:root[data-theme="light"] {
+  --sl-color-bg: var(--or-bg-light);
+  --sl-color-bg-nav: var(--or-bg-light);
+  --sl-color-bg-sidebar: var(--or-bg-light);
+  --sl-color-bg-inline-code: var(--or-surface-light);
+  --sl-color-white: var(--or-ink-light);
+  --sl-color-gray-1: var(--or-ink-secondary-light);
+  --sl-color-gray-2: var(--or-ink-muted-light);
+  --sl-color-gray-3: var(--or-ink-subtle-light);
+  --sl-color-gray-4: var(--or-border-strong-light);
+  --sl-color-gray-5: var(--or-border-light);
+  --sl-color-gray-6: var(--or-surface-light);
+  --sl-color-gray-7: var(--or-bg-light);
+  --sl-color-black: var(--or-white);
+  --sl-color-accent-low: var(--or-accent-low-light);
+  --sl-color-accent: var(--or-accent-light);
+  --sl-color-accent-high: var(--or-accent-hover-light);
+  --sl-color-hairline-light: var(--or-border-light);
+  --sl-color-hairline: var(--or-border-light);
+  --sl-color-text: var(--or-ink-secondary-light);
+  --sl-color-text-accent: var(--or-accent-light);
+}
+
+.header,
+.sidebar-pane,
+.right-sidebar {
   background-color: var(--sl-color-bg);
 }
 
 header {
-  border-bottom: 1px solid var(--sl-color-gray-6) !important;
+  border-bottom: 1px solid var(--sl-color-hairline-light) !important;
 }
 
 .sidebar-pane {
-  border-right: 1px solid var(--sl-color-gray-6) !important;
+  border-right: 1px solid var(--sl-color-hairline-light) !important;
 }
 
-/* Logo size */
+/* Logo sizing aligned with landing page */
 .site-title img {
-  height: 30px !important;
-  width: auto !important;
+  height: 24px !important;
+  width: 24px !important;
   max-height: none !important;
 }
 
-/* Logo gap */
 .site-title {
-  gap: 0.8rem !important;
-  font-size: 1.2rem !important;
+  gap: 0.625rem !important;
+  font-size: 1.0625rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
   color: var(--sl-color-white) !important;
 }
 
@@ -42,120 +95,16 @@ header {
   border-top: none !important;
 }
 
-
-/* Pages with hero */
-html[data-has-hero] {
-  --sl-color-white: hsl(0, 0%, 100%) !important;
-  --sl-color-gray-1: hsl(224, 20%, 94%) !important;
-  --sl-color-gray-2: hsl(224, 6%, 77%) !important;
-  --sl-color-gray-6: hsl(224, 14%, 16%) !important;
-  --sl-color-black: hsl(224, 10%, 10%) !important;
-  --sl-color-text-accent: hsl(224, 100%, 85%);
-  --sl-color-bg: var(--sl-color-black) !important;
-  --sl-color-text: var(--sl-color-gray-2) !important;
-}
-
-/* Ensure background is dark regardless of the data-theme attribute */
-html[data-has-hero] body {
-  background-color: var(--sl-color-black) !important;
-  color: var(--sl-color-white) !important;
-}
-
+/* Clean, left-aligned splash hero */
 html[data-has-hero] .hero {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  text-align: center !important;
-  justify-content: center !important;
-  padding-block: 2rem !important;
-  padding-inline: 1.5rem !important;
-}
-
-html[data-has-hero] .hero .stack {
-  gap: 1rem !important;
-  align-items: center !important;
-  text-align: center !important;
-  width: 100%;
+  padding-block: 2.5rem 2rem !important;
 }
 
 html[data-has-hero] .hero .copy {
-  align-items: center !important;
+  align-items: flex-start !important;
+  text-align: start !important;
 }
 
 html[data-has-hero] .hero .actions {
-  justify-content: center !important;
-}
-
-html[data-has-hero] .header {
-  background-color: transparent !important;
-  border-bottom: none !important;
-  backdrop-filter: none !important;
-}
-
-html[data-has-hero] site-search {
-  display: none !important;
-}
-
-html[data-has-hero] .hero .copy {
-  position: relative;
-  width: 100%;
-  align-items: center;
-  background: radial-gradient(
-    50% 60% at 50% 50%,
-    rgba(50, 69, 255, 0.15) 0%,
-    rgba(30, 50, 200, 0.05) 50%,
-    transparent 100%
-  );
-}
-
-html[data-has-hero] body::before,
-html[data-has-hero] body::after {
-  content: "";
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  pointer-events: none;
-  display: block !important;
-}
-
-/* Layer 1: Small stars */
-html[data-has-hero] body::before {
-  background-image:
-    radial-gradient(1px 1px at 25% 10%, #fff, transparent),
-    radial-gradient(1px 1px at 50% 40%, #fff, transparent),
-    radial-gradient(1px 1px at 15% 65%, #fff, transparent),
-    radial-gradient(1px 1px at 85% 85%, #fff, transparent);
-  background-size: 400px 400px;
-  animation: twinkle 5s ease-in-out infinite, drift-slow 100s linear infinite;
-  opacity: 0.3;
-}
-
-/* Layer 2: Larger stars */
-html[data-has-hero] body::after {
-  background-image:
-    radial-gradient(2px 2px at 35% 20%, #fff, transparent),
-    radial-gradient(1.5px 1.5px at 70% 60%, #fff, transparent),
-    radial-gradient(2px 2px at 10% 90%, #fff, transparent);
-  background-size: 600px 600px;
-  animation: twinkle 3s ease-in-out infinite reverse, drift-fast 70s linear infinite;
-  opacity: 0.5;
-}
-
-/* Star animations */
-@keyframes twinkle {
-  0%, 100% { opacity: 0.2; }
-  50% { opacity: 0.7; }
-}
-
-@keyframes drift-slow {
-  from { background-position: 0 0; }
-  to { background-position: 400px 400px; }
-}
-
-@keyframes drift-fast {
-  from { background-position: 0 0; }
-  to { background-position: -600px 600px; }
+  justify-content: flex-start !important;
 }

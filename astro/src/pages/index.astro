@@ -1,0 +1,96 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+---
+
+<SiteLayout
+  title="OpenRelik — Forensic processing grounded in verifiable facts"
+  description="OpenRelik runs deterministic workers over digital artifacts and tracks full file lineage, giving analysts and agents traceable findings instead of guesses."
+  currentPath="/"
+>
+  <section class="hero">
+    <h1 id="main-content" tabindex="-1">
+      Forensic processing grounded in verifiable facts.
+    </h1>
+    <p class="hero-lead">
+      OpenRelik runs deterministic workers over digital artifacts and tracks
+      full file lineage, giving analysts and agents traceable findings instead
+      of guesses.
+    </p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/docs/get-started/install/">
+        Install OpenRelik
+      </a>
+      <a class="btn" href="/docs/">Read the docs</a>
+    </div>
+
+    <figure class="architecture-figure">
+      <div class="diagram-frame">
+        <svg
+          class="diagram-svg"
+          viewBox="0 0 960 210"
+          role="img"
+          aria-labelledby="pipeline-title pipeline-desc"
+        >
+          <title id="pipeline-title">OpenRelik processing and lineage flow</title>
+          <desc id="pipeline-desc">
+            Digital artifacts enter isolated forensic workers, which record derived files, hashes, and executed commands for analysts in the web UI and agents via CLI and API.
+          </desc>
+
+          <!-- Input artifact -->
+          <rect class="svg-node" x="12" y="78" width="188" height="54" rx="2" />
+          <text class="svg-node-title" x="26" y="101">disk-01.dd</text>
+          <text class="svg-node-sub" x="26" y="119">immutable, SHA-256</text>
+
+          <!-- Connectors Input -> Workers -->
+          <path class="svg-wire" d="M 200 105 H 224 M 224 39 V 171 M 224 39 H 246 M 224 105 H 246 M 224 171 H 246" />
+          <polygon class="svg-arrow" points="252,39 245,35 245,43" />
+          <polygon class="svg-arrow" points="252,105 245,101 245,109" />
+          <polygon class="svg-arrow" points="252,171 245,167 245,175" />
+
+          <!-- Workers -->
+          <rect class="svg-node" x="252" y="12" width="196" height="54" rx="2" />
+          <text class="svg-node-title" x="266" y="35">Extract, Plaso</text>
+          <text class="svg-node-sub" x="266" y="53">Isolated worker</text>
+
+          <rect class="svg-node" x="252" y="78" width="196" height="54" rx="2" />
+          <text class="svg-node-title" x="266" y="101">Hayabusa, EvtxECmd</text>
+          <text class="svg-node-sub" x="266" y="119">Isolated worker</text>
+
+          <rect class="svg-node" x="252" y="144" width="196" height="54" rx="2" />
+          <text class="svg-node-title" x="266" y="167">Capa, FLOSS, Strings</text>
+          <text class="svg-node-sub" x="266" y="185">Isolated worker</text>
+
+          <!-- Connectors Workers -> Fact Grounding -->
+          <path class="svg-wire" d="M 448 39 H 472 M 448 105 H 472 M 448 171 H 472 M 472 39 V 171" />
+          <path class="svg-wire-accent" d="M 472 105 H 494" />
+          <polygon class="svg-arrow-accent" points="500,105 493,101 493,109" />
+
+          <!-- Fact Grounding -->
+          <rect class="svg-node-accent" x="500" y="12" width="216" height="186" rx="2" />
+          <text class="svg-node-title" x="514" y="37">Artifact lineage</text>
+          <line class="svg-divider" x1="514" y1="52" x2="702" y2="52" />
+          <text class="svg-node-sub" x="514" y="78">Derived files + SHA-256</text>
+          <text class="svg-node-sub" x="514" y="108">Worker command &amp; params</text>
+          <text class="svg-node-sub" x="514" y="138">Input -&gt; output edges</text>
+          <text class="svg-node-sub" x="514" y="168">Task status &amp; audit trace</text>
+
+          <!-- Connectors Fact Grounding -> Consumers -->
+          <path class="svg-wire-accent" d="M 716 105 H 736 M 736 54 V 156 M 736 54 H 750 M 736 156 H 750" />
+          <polygon class="svg-arrow-accent" points="756,54 749,50 749,58" />
+          <polygon class="svg-arrow-accent" points="756,156 749,152 749,160" />
+
+          <!-- Consumers -->
+          <rect class="svg-node" x="756" y="12" width="192" height="84" rx="2" />
+          <text class="svg-node-title" x="770" y="39">Humans</text>
+          <text class="svg-node-sub" x="770" y="59">Web UI: graphs, review</text>
+          <text class="svg-node-sub" x="770" y="77">Verify source files</text>
+
+          <rect class="svg-node" x="756" y="114" width="192" height="84" rx="2" />
+          <text class="svg-node-title" x="770" y="141">Agents</text>
+          <text class="svg-node-sub" x="770" y="161">CLI (--format json)</text>
+          <text class="svg-node-sub" x="770" y="179">SKILL.md, RESTful API</text>
+        </svg>
+      </div>
+    </figure>
+  </section>
+</SiteLayout>

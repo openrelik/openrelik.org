@@ -1,0 +1,204 @@
+---
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "../styles/landing.css";
+import logo from "../assets/logo.png";
+
+interface Props {
+  title: string;
+  description: string;
+  currentPath?: string;
+}
+
+const { title, description, currentPath = "/" } = Astro.props;
+const googleAnalyticsId = "G-SCW4HC2P0N";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      (() => {
+        try {
+          const stored = localStorage.getItem("starlight-theme");
+          if (stored === "light" || stored === "dark") {
+            const meta = document.querySelector('meta[name="color-scheme"]');
+            if (meta) meta.setAttribute("content", stored);
+            document.documentElement.dataset.theme = stored;
+          }
+        } catch {}
+      })();
+    </script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/png" href={logo.src} />
+    <script
+      async
+      src={`https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`}
+    ></script>
+    <script is:inline define:vars={{ googleAnalyticsId }}>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
+      gtag("config", googleAnalyticsId);
+    </script>
+  </head>
+  <body>
+    <a class="skip-link visually-hidden" href="#main-content">
+      Skip to main content
+    </a>
+
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a
+          class="brand"
+          href="/"
+          aria-current={currentPath === "/" ? "page" : undefined}
+        >
+          <img src={logo.src} alt="" width="24" height="24" />
+          <span>OpenRelik</span>
+        </a>
+
+        <div class="header-actions">
+          <nav class="primary-nav" aria-label="Primary">
+            <ul>
+              <li><a href="/docs/">Docs</a></li>
+              <li>
+                <a
+                  href="/workers/"
+                  aria-current={currentPath === "/workers/" ? "page" : undefined}
+                >
+                  Workers
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/changelog/"
+                  aria-current={currentPath === "/changelog/" ? "page" : undefined}
+                >
+                  Changelog
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/openrelik/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  GitHub<span class="ext-arrow" aria-hidden="true">↗</span>
+                </a>
+              </li>
+            </ul>
+          </nav>
+
+          <button type="button" class="theme-toggle" data-theme-toggle>
+            <span class="theme-opt-dark">
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+              <span class="visually-hidden">Switch to dark theme</span>
+            </span>
+            <span class="theme-opt-light">
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+              <span class="visually-hidden">Switch to light theme</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-shell">
+      <main>
+        <slot />
+      </main>
+    </div>
+
+    <script>
+      const storageKey = "starlight-theme";
+      const meta = document.querySelector<HTMLMetaElement>(
+        'meta[name="color-scheme"]'
+      );
+      const toggle = document.querySelector<HTMLButtonElement>(
+        "[data-theme-toggle]"
+      );
+      const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+      type ThemeOverride = "light" | "dark" | null;
+
+      const parseOverride = (value: string | null): ThemeOverride =>
+        value === "light" || value === "dark" ? value : null;
+
+      let activeOverride: ThemeOverride = null;
+      try {
+        activeOverride = parseOverride(localStorage.getItem(storageKey));
+      } catch {}
+
+      function applyOverride(override: ThemeOverride): void {
+        activeOverride = override;
+        if (meta) {
+          meta.content = override ?? "light dark";
+        }
+        if (override) {
+          document.documentElement.dataset.theme = override;
+        } else {
+          delete document.documentElement.dataset.theme;
+        }
+      }
+
+      toggle?.addEventListener("click", () => {
+        const systemScheme = darkQuery.matches ? "dark" : "light";
+        const currentRendered = activeOverride ?? systemScheme;
+        const target = currentRendered === "dark" ? "light" : "dark";
+        const nextOverride: ThemeOverride =
+          target === systemScheme ? null : target;
+
+        applyOverride(nextOverride);
+
+        try {
+          if (nextOverride) {
+            localStorage.setItem(storageKey, nextOverride);
+          } else {
+            localStorage.removeItem(storageKey);
+          }
+        } catch {}
+      });
+
+      window.addEventListener("storage", (event) => {
+        if (event.key === storageKey || event.key === null) {
+          applyOverride(parseOverride(event.newValue));
+        }
+      });
+    </script>
+  </body>
+</html>
