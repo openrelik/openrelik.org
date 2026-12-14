@@ -1,43 +1,63 @@
 ---
-title: 'Install OpenRelik'
+title: Install OpenRelik
+description: Install OpenRelik using Docker Engine, Docker Compose v2, and the official installer script.
 ---
 
-### Prerequisites
+import { Aside, Steps } from '@astrojs/starlight/components';
 
-OpenRelik is distributed as Docker images. You can run the system on your own infrastructure or on a cloud provider using Kubernetes.
-By default the installation script will install OpenRelik on your local machine using Docker and Docker Compose.
+OpenRelik runs as a set of Docker containers orchestrated with Docker Compose v2. The official installer downloads the deployment files, generates credentials and configuration, starts the services, initializes the PostgreSQL schema, and creates the initial `admin` user.
 
-#### Install Docker Engine
+## Prerequisites
 
-Follow the official installation instructions to [install Docker Engine](https://docs.docker.com/engine/install/) for your platform.
+- [Docker Engine](https://docs.docker.com/engine/install/) with the Docker Compose v2 plugin (`docker compose`).
+- Enough disk space on the target filesystem for `./openrelik/`, which stores all uploaded artifacts, worker outputs, and PostgreSQL data.
+- Free host ports `8710` (API server) and `8711` (web UI) on `127.0.0.1`.
 
-### Start the installation
+## Run the installer
 
-We have created a helper script to get you started with all necessary configuration.
-You can inspect the script [here](https://raw.githubusercontent.com/openrelik/openrelik-deploy/main/docker/install.sh) before executing it.
+<Aside type="note">
+Inspect [`install.sh`](https://raw.githubusercontent.com/openrelik/openrelik/main/deploy/docker/install.sh) before running it on your machine.
+</Aside>
 
-```bash
-curl -s -O https://raw.githubusercontent.com/openrelik/openrelik-deploy/main/docker/install.sh
-```
+<Steps>
 
-#### Run install script
+1. Download the installer script from the monorepo:
 
-Run the script, this will create a directory named `openrelik` in the current working directory.
-Everything that is needed is contained in this directory, including all stored artifacts so
-make sure you have enough disk space available.
+   ```bash
+   curl -fsSLO https://raw.githubusercontent.com/openrelik/openrelik/main/deploy/docker/install.sh
+   chmod +x ./install.sh
+   ```
 
-```bash
-chmod 755 ./install.sh
-./install.sh
-```
+2. Run the script from the parent directory where you want `./openrelik/` created (optional: export `OPENRELIK_ADMIN_PASSWORD` first to set a known admin password):
 
-### Access the UI
+   ```bash
+   ./install.sh
+   ```
 
-```
-http://localhost:8711/
-```
+3. Choose a release when prompted:
 
-### Next steps
+   - Option `1` installs the latest stable minor release (for example `0.18`).
+   - Option `2` installs `latest` from `main`.
+   - Additional numbered options install older supported releases.
 
-- [Configure Nginx](/docs/guides/nginx)
-- [Configure Google OAuth](/docs/guides/google-oauth)
+</Steps>
+
+During execution, `install.sh` creates `./openrelik/config/` and `./openrelik/data/`, writes `config.env`, `docker-compose.yml`, `config/settings.toml`, and `config/prometheus/prometheus.yml`, pulls and starts the containers, runs `alembic upgrade head`, and prints the generated `admin` password.
+
+## Access OpenRelik
+
+Once the script finishes, the local interfaces are reachable at:
+
+- **Web UI**: `http://localhost:8711/`
+- **API server**: `http://localhost:8710/`
+- **Interactive OpenAPI docs**: `http://localhost:8710/api/v1/docs`
+
+<Aside type="caution">
+Save the printed `admin` password from the terminal output. The default bind addresses (`127.0.0.1`) keep the server private to localhost until you put it behind a [reverse proxy](/docs/operate/nginx/) or [Tailscale](/docs/operate/tailscale/).
+</Aside>
+
+## Next steps
+
+- Follow the [Quickstart](/docs/get-started/quickstart/) to upload a file and run your first worker.
+- Install the [OpenRelik CLI](/docs/guides/cli/) for terminal and scripted workflows.
+- Expose OpenRelik over HTTPS with [Nginx](/docs/operate/nginx/) or [Tailscale](/docs/operate/tailscale/), and optionally enable [Google OAuth](/docs/operate/google-oauth/).

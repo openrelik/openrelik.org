@@ -1,0 +1,152 @@
+---
+title: CLI user guide
+description: Install and use the OpenRelik CLI to manage cases, folders, files, and forensic workflows from the terminal.
+---
+
+The OpenRelik CLI (`openrelik`) manages authentication, cases, folders, file uploads/downloads, and worker pipelines from the terminal or scripts.
+
+## Installation
+
+### macOS
+
+Install via Homebrew:
+
+```bash
+brew tap openrelik/openrelik-cli
+brew install openrelik-cli
+```
+
+### Linux
+
+Download the release binary from [openrelik-cli releases](https://github.com/openrelik/openrelik-cli/releases) and place it on your `PATH`.
+
+## Global flags and exit codes
+
+These flags apply to all commands:
+
+- `--format`: Set output format to `human`, `json`, or `verbose`.
+- `--quiet`, `-q`: Suppress standard output.
+- `--server`: Target a specific server URL instead of the active one (uses that server's saved key or `OPENRELIK_API_KEY`).
+- `--debug`: Print raw server errors and failed HTTP requests.
+
+| Exit Status | Meaning |
+| :--- | :--- |
+| `0` | Success |
+| `1` | General or workflow execution failure |
+| `2` | Invalid command, flag, argument count, or argument value |
+| `3` | File, folder, workflow, or case does not exist |
+| `4` | Missing or rejected server/API key, or permission denied |
+| `5` | Server unreachable or transient server error (safe to retry) |
+| `130` | Interrupted with `Ctrl-C` |
+
+## Authentication
+
+The CLI resolves the server from `--server`, then `OPENRELIK_SERVER_URL`, then the active saved server, and resolves the API key from `OPENRELIK_API_KEY` or the saved key in `~/.openrelik/`.
+
+- `auth login [SERVER]`: Verify an API key against the server and store it locally (use `--api-key-stdin` in scripts).
+- `auth status`: Show and test the active server and API key.
+- `auth list`: List configured servers.
+- `auth switch [SERVER]`: Switch the active server by URL or list number.
+- `auth logout [SERVER]`: Remove a saved server and API key.
+
+```bash
+# Interactive login
+openrelik auth login http://localhost:8710
+
+# Ephemeral credentials via environment variables
+export OPENRELIK_SERVER_URL=http://localhost:8710
+export OPENRELIK_API_KEY=your-api-key
+```
+
+## Case folders
+
+Each case can map to one root folder identified by a normalized `case_reference` (such as `case-123`). Pass `--case REF` to scope `folder list`, `folder tree`, `folder create`, `upload`, `run`, and `workflow list` inside that case so uploads and workflows stay isolated per investigation.
+
+- `case create <REF> [NAME]`: Create the case folder (idempotent if it already exists and is accessible).
+- `case list`: List accessible cases sorted by reference.
+- `case set <FOLDER> <REF>`: Attach a case reference to an existing root folder.
+- `case clear <FOLDER>`: Remove a folder's case reference.
+
+```bash
+openrelik case create case-123 "ACME investigation"
+openrelik folder create evidence --case case-123 --use-existing
+openrelik upload disk.E01 evidence/ --case case-123
+openrelik run plaso --case case-123 evidence/disk.E01
+```
+
+## Folders and sharing
+
+- `folder list [FOLDER]`: List root folders or the contents of `FOLDER` (ID or path). Supports `--sort name`, `-r`, `--limit N`, `--shared`, and `--case REF`.
+- `folder search <TERM>`: Case-insensitive search across all accessible folders. Supports `--limit N`, `--latest`, and `--root`.
+- `folder tree [FOLDER]`: Print a recursive tree of folders and file IDs. Supports `--level N`, `--folders-only`, `--size`, and `--case REF`.
+- `folder create <NAME>`: Create a folder (use `--parent <FOLDER>` or `--case REF`, and `--use-existing` for idempotent scripts).
+- `folder share <FOLDER> --user <NAME> --role viewer|editor|owner`: Grant folder permissions to users or `--group <NAME>`.
+- `folder unshare <FOLDER> --user <NAME>`: Remove direct user or group roles on a folder.
+- `folder access <FOLDER>`: Show effective roles on a folder and its ancestors.
+
+```bash
+openrelik folder create "Investigation 2026"
+openrelik folder create "Evidence" --parent "Investigation 2026/"
+openrelik folder share "Investigation 2026/" --group ir-team --role editor
+openrelik folder tree "Investigation 2026/"
+```
+
+## Files
+
+- `upload <PATH>... [FOLDER]`: Upload local files or directories. Directories upload recursively (`--depth N` limits depth). Omitting `FOLDER` or passing `/` creates a new root folder (`--name` overrides the default UTC timestamp name). Direct file uploads skip if `FOLDER` already holds a file with the same name and SHA-256 unless `--force` is set.
+- `download <FILE> [DESTINATION]`: Download a file by numeric ID or folder path.
+- `file info <FILE>`: Show file metadata, size, hashes, and MIME type.
+- `file cat <FILE> [FILE...]`: Print file contents to stdout (`-n` numbers lines, `-c N` reads the first `N` bytes).
+
+```bash
+openrelik upload /path/to/image.dd "Investigation 2026/Evidence/"
+openrelik file info 105 --format json
+openrelik file cat -c 512 105 | xxd
+openrelik download 105 /tmp/downloads/
+```
+
+## Workers, templates, and workflows
+
+- `worker list`: List registered workers with their `run` subcommands and refresh `~/.openrelik/workers_cache.json`.
+- `template list`: List saved workflow templates.
+- `workflow create --file <ID> --template <ID> [--run]`: Create (and optionally start) a workflow from a template.
+- `workflow list [FOLDER]`: List workflows in a folder (`--recursive` includes subfolders; supports `--case REF`).
+- `workflow info <ID>`: Inspect workflow structure and parameters.
+- `workflow status <ID>`: Show current task statuses.
+- `workflow wait <ID> [--timeout 30m]`: Block until completion. Exits `1` if the workflow fails.
+- `workflow run <ID>`: Start a created workflow.
+
+```bash
+openrelik worker list
+openrelik workflow create --file 10 --template 5 --run
+openrelik workflow wait 99 && openrelik workflow download 99
+```
+
+## Running workers dynamically
+
+`openrelik run` generates subcommands dynamically from the local worker cache (updated via `worker list`, `run --help`, or workflow starts). Inputs can be server file IDs, server paths (such as `"Case A/evidence/disk.E01"`), or local file paths (uploaded automatically unless an identical name and SHA-256 already exist in the target folder).
+
+- `openrelik run <worker> <input>`: Execute a worker and download final outputs by default.
+- `--then <worker>`: Chain tasks sequentially, passing outputs forward.
+- `--and <worker>`: Run tasks concurrently against the same input.
+- `--dry-run`: Print the generated workflow JSON specification without executing it.
+- `--download final|all|none`: Control automatic result downloads (override per task with `--download-result` or `--no-download-result`).
+- `--format json`: Return structured output including workflow `status` and `downloaded` files with `file_id`, `path`, `size`, `sha256`, and `verified`.
+
+```bash
+# Run strings on a server file ID
+openrelik run strings 100
+
+# Run strings then grep sequentially
+openrelik run strings --then grep --regex "password" 100
+
+# Run two workers in parallel
+openrelik run strings --and capa 100
+
+# Preview workflow JSON without running
+openrelik run strings --then grep --regex "password" 100 --dry-run
+```
+
+## AI agent skills
+
+Use `openrelik skill install` to generate a server-specific `SKILL.md` for Codex, Gemini, Claude, OpenCode, and other agent harnesses. See [AI agents and SKILL.md](/docs/guides/agents/).

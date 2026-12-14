@@ -1,24 +1,44 @@
 ---
 title: OpenRelik documentation
+description: Install, run, and operate OpenRelik for deterministic forensic processing and verifiable file lineage.
+prev: false
 ---
 
-OpenRelik is an open-source platform designed to streamline digital forensic investigations.
-Use it to process and analyze digital forensic artifacts, share findings with your team, and collaborate on investigations.
+OpenRelik runs deterministic forensic workers over digital artifacts, records full file lineage (inputs, derived outputs, SHA-256 hashes, and executed commands), and serves both human analysts in the web UI and AI agents through the CLI, `SKILL.md`, and REST API.
 
 ## Get started
-- **[Installation guide](/docs/get-started/install):** How to install OpenRelik on your local machine or cloud infrastructure.
 
-## Workers
-- **[Workers gallery](/workers):** Explore and integrate workers for your forensic investigations.
+- **[Install OpenRelik](/docs/get-started/install/)**: Deploy the server, web UI, database, queue, and starter workers with Docker Compose.
+- **[Quickstart](/docs/get-started/quickstart/)**: Upload a sample file, run a worker from the UI or CLI, and verify output lineage.
+
+## Concepts
+
+- **[Architecture](/docs/concepts/architecture/)**: Services, task queues, shared storage, and the execution lifecycle.
+- **[Workflows and lineage](/docs/concepts/workflows/)**: Case folders, file hashing, execution graphs, and reusable templates.
+- **[Versioning](/docs/concepts/versioning/)**: Platform minor releases, component patches, container tags, and `/api/v1` compatibility.
+
+## Using OpenRelik
+
+- **[CLI user guide](/docs/guides/cli/)**: Manage cases, folders, files, and workflows from the terminal.
+- **[AI agents and SKILL.md](/docs/guides/agents/)**: Generate `SKILL.md` specifications and parse structured JSON outputs.
+- **[Adding workers](/docs/guides/workers/)**: Enable more workers from the [worker directory](/workers/) in Docker Compose.
+
+## Deployment and operations
+
+- **[Upgrade OpenRelik](/docs/operate/upgrade/)**: Apply patch updates, change platform versions, and run Alembic migrations.
+- **[Reverse proxy with Nginx](/docs/operate/nginx/)**: Terminate TLS and proxy traffic to the API, UI, and auth endpoints.
+- **[Tailscale](/docs/operate/tailscale/)**: Serve OpenRelik privately on your tailnet with Docker sidecar containers.
+- **[Google OAuth](/docs/operate/google-oauth/)**: Configure Google sign-in, user allowlists, and Workspace domain checks.
+- **[OpenTelemetry](/docs/operate/opentelemetry/)**: Export spans to Jaeger or Google Cloud Trace.
 
 ## Reference
-- **[Design document](/docs/reference/openrelik):** Design document for the OpenRelik platform.
-- **[Versioning](/docs/reference/versioning):** Information about the use of semantic versioning.
 
+- **[Configuration reference](/docs/reference/configuration/)**: Ports, `config.env` variables, and `config/settings.toml` sections.
+- **[REST API](/docs/reference/api/)**: API key exchange, `/api/v1` endpoints, and OpenAPI schema URLs.
+- **[Build a worker](/docs/reference/worker-sdk/)**: Celery app setup, `TASK_METADATA`, and output registration with `openrelik-worker-common`.
 
-## Resources
-- **[GitHub code repositories](https://github.com/openrelik/)**: Code repositories for OpenRelik.
+## Project resources
 
-
-## Releases
-- **[Release notes](/changelog):** Release notes for all versions.
+- **[Workers directory](/workers/)**: Search official and community workers.
+- **[Changelog](/changelog/)**: Release notes for all OpenRelik versions.
+- **[Source repositories](https://github.com/openrelik/)**: Monorepo, CLI, and client SDK source code on GitHub.

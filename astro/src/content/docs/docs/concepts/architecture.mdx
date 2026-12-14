@@ -1,0 +1,36 @@
+---
+title: Architecture
+description: "How OpenRelik components work together: API server, mediator, Redis queue, isolated workers, PostgreSQL, and shared storage."
+---
+
+OpenRelik separates API coordination, state persistence, and tool execution into distinct services that share storage for artifacts and a message broker for tasks.
+
+## Components
+
+| Service / Store | Role | Default Port / Stack |
+| :--- | :--- | :--- |
+| **API server** (`openrelik-server`) | Validates requests, manages users and permissions, serves `/api/v1`, and dispatches Celery workflows | `:8710` (FastAPI) |
+| **Web UI** (`openrelik-ui`) | Browser interface for folders, workflow graphs, file previews, and sharing | `:8711` |
+| **Mediator** (`openrelik-mediator`) | Listens to Celery task events, registers derived output files in PostgreSQL, and updates task status | Background worker |
+| **Metrics** (`openrelik-metrics`) | Exports Celery task queue metrics scraped by Prometheus | Prometheus exporter |
+| **PostgreSQL** (`openrelik-postgres`) | Stores users, groups, API keys, folders, files, hashes, workflows, tasks, and summaries | PostgreSQL 17 |
+| **Redis** (`openrelik-redis`) | Message broker and result backend for Celery task queues | Redis 8 |
+| **Workers** (`openrelik-worker-*`) | Isolated containers that execute one forensic tool or pipeline step per dedicated queue | Celery + Python |
+| **Shared storage** | Holds uploaded files and worker outputs at `/usr/share/openrelik/data` across server, mediator, and workers | Local bind mount, NFS, or Cloud Filestore |
+
+Workers run in separate containers from the API server and from each other. Each worker pulls tasks from its own Redis queue (for example `openrelik-worker-strings`), reads input files from the shared filesystem, and writes output files back to shared storage. This isolates heavyweight or legacy forensic dependencies per worker image.
+
+## Execution lifecycle
+
+1. A user or client uploads a file via the web UI, CLI, or `POST /api/v1/files/upload`. The server writes the bytes to the configured storage provider and records file metadata in PostgreSQL.
+2. A background task computes the file's SHA-256 digest (for files up to `server.hashing.max_file_size`, 5 GB by default).
+3. When a user starts a workflow, the server validates the workflow graph, links the input files, and pushes Celery tasks onto the target worker queues in Redis.
+4. A worker claims each task, reads the input path from shared storage, runs its tool with the task parameters, writes derived files to the workflow output directory, and returns output paths and metadata.
+5. `openrelik-mediator` consumes Celery task events in real time, updates task status and progress in PostgreSQL, registers each derived output file against its parent task and input files, and queues hashing for the new files.
+6. Analysts review findings and lineage in the web UI, while CLI and API clients download outputs and compare bytes against the stored SHA-256 digests.
+
+## Storage providers
+
+OpenRelik requires a shared POSIX filesystem accessible by the API server, mediator, and all worker containers. Both local bind mounts (`./data:/usr/share/openrelik/data:z` in single-host Compose deployments) and network filesystems (such as NFS or Google Cloud Filestore) work. You can also configure additional read-write or read-only storage providers in `config/settings.toml` to expose existing disk images without copying them. See [Configuration reference](/docs/reference/configuration/).
+
+For historical context from the project's initial design proposal, see [OpenRelik Discussions #5](https://github.com/orgs/openrelik/discussions/5).

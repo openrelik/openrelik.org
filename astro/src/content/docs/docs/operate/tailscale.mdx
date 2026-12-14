@@ -1,0 +1,170 @@
+---
+title: Tailscale
+description: Expose OpenRelik privately on your Tailscale tailnet using Docker sidecar containers.
+prev: false
+next: false
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Integrate OpenRelik with Tailscale sidecar containers so users can reach the API and web UI over HTTPS within your tailnet without exposing public ports. For background on this pattern, see the [Tailscale Docker guide](https://tailscale.com/kb/1282/docker).
+
+## Prerequisites
+
+- An installed OpenRelik server following the [installation guide](/docs/get-started/install/).
+- A Tailscale account with permission to generate auth keys.
+- Your tailnet domain name (for example `yourname.ts.net`).
+
+## Generate a Tailscale auth key
+
+<Steps>
+
+1. Sign in to the [Tailscale admin console](https://tailscale.com) and go to **Settings -> Personal settings -> Keys**.
+
+2. Select **Generate auth key...**, give it a name such as `OpenRelik`, and enable **Reusable** so the same key can authenticate both sidecar containers.
+
+3. Copy the key for the Docker Compose configuration below.
+
+</Steps>
+
+## Create Tailscale Serve configs
+
+<Steps>
+
+1. From your OpenRelik deployment directory, create configuration directories for the API and UI sidecars:
+
+   ```bash
+   mkdir -p tailscale-nginx-api/config tailscale-nginx-ui/config
+   ```
+
+2. Create `tailscale-nginx-api/config/openrelik-api.json` (replace `yourname.ts.net` with your tailnet name):
+
+   ```json
+   {
+     "TCP": {
+       "443": {
+         "HTTPS": true
+       }
+     },
+     "Web": {
+       "openrelik-api.yourname.ts.net:443": {
+         "Handlers": {
+           "/": {
+             "Proxy": "http://127.0.0.1:8710"
+           }
+         }
+       }
+     }
+   }
+   ```
+
+3. Create `tailscale-nginx-ui/config/openrelik-ui.json` (replace `yourname.ts.net` with your tailnet name):
+
+   ```json
+   {
+     "TCP": {
+       "443": {
+         "HTTPS": true
+       }
+     },
+     "Web": {
+       "openrelik.yourname.ts.net:443": {
+         "Handlers": {
+           "/": {
+             "Proxy": "http://127.0.0.1:8711"
+           }
+         }
+       }
+     }
+   }
+   ```
+
+</Steps>
+
+## Update Docker Compose
+
+<Aside type="caution">
+When `openrelik-server` and `openrelik-ui` share a sidecar's network namespace (`network_mode: service:...`), remove any conflicting `ports:` mapping from those two services so Docker Compose does not reject the configuration.
+</Aside>
+
+1. Add the `tailscale-nginx-ui` and `tailscale-nginx-api` services to `docker-compose.yml` (replace `<AUTHKEY>` with your generated key):
+
+   ```yaml
+   tailscale-nginx-ui:
+     container_name: openrelik-tailscale-nginx-ui
+     image: tailscale/tailscale:latest
+     hostname: openrelik
+     environment:
+       - TS_AUTHKEY=<AUTHKEY>
+       - TS_SERVE_CONFIG=/config/openrelik-ui.json
+       - TS_STATE_DIR=/var/lib/tailscale
+     volumes:
+       - ${PWD}/tailscale-nginx-ui/state:/var/lib/tailscale
+       - ${PWD}/tailscale-nginx-ui/config:/config
+       - /dev/net/tun:/dev/net/tun
+     cap_add:
+       - net_admin
+       - sys_module
+
+   tailscale-nginx-api:
+     container_name: openrelik-tailscale-nginx-api
+     image: tailscale/tailscale:latest
+     hostname: openrelik-api
+     environment:
+       - TS_AUTHKEY=<AUTHKEY>
+       - TS_SERVE_CONFIG=/config/openrelik-api.json
+       - TS_STATE_DIR=/var/lib/tailscale
+     volumes:
+       - ${PWD}/tailscale-nginx-api/state:/var/lib/tailscale
+       - ${PWD}/tailscale-nginx-api/config:/config
+       - /dev/net/tun:/dev/net/tun
+     cap_add:
+       - net_admin
+       - sys_module
+   ```
+
+2. Attach `openrelik-server` and `openrelik-ui` to their sidecars in `docker-compose.yml` and remove their `ports:` blocks:
+
+   ```yaml
+   openrelik-server:
+     # ... (existing configuration without ports) ...
+     depends_on:
+       - tailscale-nginx-api
+     network_mode: service:tailscale-nginx-api
+     command: uvicorn main:app --proxy-headers --forwarded-allow-ips '*' --workers 1 --host 0.0.0.0 --port 8710
+
+   openrelik-ui:
+     # ... (existing configuration without ports) ...
+     depends_on:
+       - tailscale-nginx-ui
+     network_mode: service:tailscale-nginx-ui
+   ```
+
+## Update OpenRelik URLs and restart
+
+<Steps>
+
+1. Update `OPENRELIK_SERVER_URL` in `config.env`:
+
+   ```ini
+   OPENRELIK_SERVER_URL=https://openrelik-api.yourname.ts.net
+   ```
+
+2. Update `[server]` in `config/settings.toml`:
+
+   ```toml
+   [server]
+   api_server_url = "https://openrelik-api.yourname.ts.net"
+   ui_server_url = "https://openrelik.yourname.ts.net"
+   allowed_origins = ["https://openrelik.yourname.ts.net"]
+   ```
+
+3. Restart the stack:
+
+   ```bash
+   docker compose up -d
+   ```
+
+</Steps>
+
+Access the web UI at `https://openrelik.yourname.ts.net` from any device on your tailnet.

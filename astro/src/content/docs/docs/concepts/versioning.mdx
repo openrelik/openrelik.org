@@ -1,0 +1,38 @@
+---
+title: Versioning
+description: How OpenRelik versions platform releases, component patches, container images, and REST API routes.
+---
+
+OpenRelik uses Semantic Versioning (`MAJOR.MINOR.PATCH`) for platform and component releases, with floating `MAJOR.MINOR` container tags for deployments.
+
+## Platform releases and branches
+
+Starting with `0.18`, OpenRelik components live in a single monorepo and share a `MAJOR.MINOR` platform version (for example `0.18`). Each minor release has a corresponding `release/<major>.<minor>` branch in [`openrelik/openrelik`](https://github.com/openrelik/openrelik) that holds the deployment files (`docker-compose.yml`, `config.env`) and server defaults for that minor.
+
+## Component patch releases
+
+Within a `MAJOR.MINOR` release, components ship independent `PATCH` releases as fixes land:
+
+- Core backend (`openrelik-server`, `openrelik-mediator`, `openrelik-metrics`)
+- Web UI (`openrelik-ui`)
+- Individual workers (such as `openrelik-worker-strings` or `openrelik-worker-plaso`)
+
+For example, platform `0.18` can include server `0.18.1` and UI `0.18.3` without bumping the platform minor version.
+
+## Container tags and version pinning
+
+In `config.env`, `OPENRELIK_VERSION` and the worker version variables control which container tags Docker Compose pulls:
+
+- Minor tags like `0.18` track the newest `0.18.x` patch release of each image. Running `docker compose pull && docker compose up -d` updates components to the latest compatible patch fixes.
+- Setting `OPENRELIK_SERVER_VERSION`, `OPENRELIK_UI_VERSION`, or an individual `OPENRELIK_WORKER_*_VERSION` variable in `config.env` pins that component to an exact patch tag (for example `0.18.1`).
+- Setting `latest` pulls builds from `main`. Use it for testing unreleased changes rather than production investigations.
+
+See [Upgrade OpenRelik](/docs/operate/upgrade/) for update steps and [Configuration reference](/docs/reference/configuration/) for all version variables.
+
+## REST API versioning
+
+Breaking changes to the HTTP API are isolated behind explicit URL path prefixes (`/api/v1/`, `/api/v2/`). Clients specify the target version through `OPENRELIK_API_VERSION` (default `v1`).
+
+## Legacy releases
+
+Before `0.5`, OpenRelik used Calendar Versioning (`YYYY.MM.DD`). Versions `0.5`, `0.6`, and `0.7` were released across separate per-component repositories prior to the `0.18` monorepo consolidation. See the [Changelog](/changelog/) for full release history.

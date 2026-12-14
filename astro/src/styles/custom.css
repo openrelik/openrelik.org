@@ -85,11 +85,6 @@ header {
   border-inline-end: none !important;
 }
 
-/* Remove pagination */
-.pagination-links {
-  display: none !important;
-}
-
 /* Remove top border from content */
 .content-panel {
   border-top: none !important;

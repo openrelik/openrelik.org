@@ -1,0 +1,67 @@
+---
+title: Adding workers
+description: Enable additional official or community workers in your OpenRelik Docker Compose deployment.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Workers run as separate containers that connect to Redis and mount the shared artifact storage directory.
+
+## Starter workers
+
+A default `install.sh` deployment enables four workers in `docker-compose.yml`:
+
+- `openrelik-worker-strings`
+- `openrelik-worker-grep`
+- `openrelik-worker-plaso`
+- `openrelik-worker-extraction`
+
+## Find more workers
+
+Browse the [Workers directory](/workers/) to find additional official workers (such as Hayabusa, Capa, YARA, INDX, PhotoRec, and Timesketch) and community workers. Each directory entry links to its GitHub source and repository README with any worker-specific options or tool requirements.
+
+## Add a worker to Docker Compose
+
+<Steps>
+
+1. Add a version variable to `config.env` inside your OpenRelik directory (matching your `OPENRELIK_VERSION` minor tag, such as `0.18`):
+
+   ```bash
+   OPENRELIK_WORKER_CAPA_VERSION=0.18
+   ```
+
+2. Add the worker service block to `docker-compose.yml` under `services:`. Every worker needs `REDIS_URL`, the `./data` volume mount at `/usr/share/openrelik/data:z`, and a `-Q` queue flag matching its worker name:
+
+   ```yaml
+   openrelik-worker-capa:
+     container_name: openrelik-worker-capa
+     image: ghcr.io/openrelik/openrelik-worker-capa:${OPENRELIK_WORKER_CAPA_VERSION}
+     restart: always
+     environment:
+       - REDIS_URL=redis://openrelik-redis:6379
+     volumes:
+       - ./data:/usr/share/openrelik/data:z
+     command: "celery --app=src.app worker --task-events --concurrency=4 --loglevel=INFO -Q openrelik-worker-capa"
+   ```
+
+   Adjust `--concurrency` based on host CPU and memory limits (CPU- or memory-heavy tools such as Plaso typically use lower concurrency).
+
+3. Pull the image and start the new worker container:
+
+   ```bash
+   docker compose up -d
+   ```
+
+4. Verify that the worker registered with the server:
+
+   ```bash
+   openrelik worker list
+   ```
+
+   You should also see the new worker when creating workflows in the web UI. If you use AI agents, run `openrelik skill install` again to update your generated `SKILL.md`.
+
+</Steps>
+
+## Build a custom worker
+
+To wrap your own forensic binary or Python analyzer as a worker, see [Build a worker](/docs/reference/worker-sdk/).
