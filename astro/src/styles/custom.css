@@ -1,52 +1,53 @@
-/* Global design tokens aligned with landing.css */
+/* Global design tokens shared with landing.css */
+@import "./tokens.css";
 
 :root {
-  --sl-font: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --sl-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --sl-nav-height: 3.5rem;
+  --sl-font: var(--or-font-sans);
+  --sl-font-mono: var(--or-font-mono);
+  --sl-nav-height: var(--or-nav-height);
 
-  --sl-color-bg: #111316;
-  --sl-color-bg-nav: #111316;
-  --sl-color-bg-sidebar: #111316;
-  --sl-color-bg-inline-code: #181b20;
-  --sl-color-black: #111316;
-  --sl-color-gray-6: #181b20;
-  --sl-color-gray-5: #282d35;
-  --sl-color-gray-4: #636b78;
-  --sl-color-gray-3: #9aa1ab;
-  --sl-color-gray-2: #c4cad3;
-  --sl-color-gray-1: #e8eaed;
-  --sl-color-white: #ffffff;
-  --sl-color-accent-low: #17273b;
-  --sl-color-accent: #6cb4ff;
-  --sl-color-accent-high: #9bcaff;
-  --sl-color-hairline-light: #282d35;
-  --sl-color-hairline: #282d35;
-  --sl-color-text: #c4cad3;
-  --sl-color-text-accent: #6cb4ff;
+  --sl-color-bg: var(--or-bg-dark);
+  --sl-color-bg-nav: var(--or-bg-dark);
+  --sl-color-bg-sidebar: var(--or-bg-dark);
+  --sl-color-bg-inline-code: var(--or-surface-dark);
+  --sl-color-black: var(--or-bg-dark);
+  --sl-color-gray-6: var(--or-surface-dark);
+  --sl-color-gray-5: var(--or-border-dark);
+  --sl-color-gray-4: var(--or-border-strong-dark);
+  --sl-color-gray-3: var(--or-ink-muted-dark);
+  --sl-color-gray-2: var(--or-ink-secondary-dark);
+  --sl-color-gray-1: var(--or-ink-dark);
+  --sl-color-white: var(--or-white);
+  --sl-color-accent-low: var(--or-accent-low-dark);
+  --sl-color-accent: var(--or-accent-dark);
+  --sl-color-accent-high: var(--or-accent-high-dark);
+  --sl-color-hairline-light: var(--or-border-dark);
+  --sl-color-hairline: var(--or-border-dark);
+  --sl-color-text: var(--or-ink-secondary-dark);
+  --sl-color-text-accent: var(--or-accent-dark);
 }
 
 :root[data-theme="light"] {
-  --sl-color-bg: #fafaf8;
-  --sl-color-bg-nav: #fafaf8;
-  --sl-color-bg-sidebar: #fafaf8;
-  --sl-color-bg-inline-code: #f2f2ee;
-  --sl-color-white: #141619;
-  --sl-color-gray-1: #2d3239;
-  --sl-color-gray-2: #4d535c;
-  --sl-color-gray-3: #666d77;
-  --sl-color-gray-4: #727882;
-  --sl-color-gray-5: #d6d8d3;
-  --sl-color-gray-6: #f2f2ee;
-  --sl-color-gray-7: #fafaf8;
-  --sl-color-black: #ffffff;
-  --sl-color-accent-low: #e3eefb;
-  --sl-color-accent: #0c5db8;
-  --sl-color-accent-high: #094a94;
-  --sl-color-hairline-light: #d6d8d3;
-  --sl-color-hairline: #d6d8d3;
-  --sl-color-text: #2d3239;
-  --sl-color-text-accent: #0c5db8;
+  --sl-color-bg: var(--or-bg-light);
+  --sl-color-bg-nav: var(--or-bg-light);
+  --sl-color-bg-sidebar: var(--or-bg-light);
+  --sl-color-bg-inline-code: var(--or-surface-light);
+  --sl-color-white: var(--or-ink-light);
+  --sl-color-gray-1: var(--or-ink-secondary-light);
+  --sl-color-gray-2: var(--or-ink-muted-light);
+  --sl-color-gray-3: var(--or-ink-subtle-light);
+  --sl-color-gray-4: var(--or-border-strong-light);
+  --sl-color-gray-5: var(--or-border-light);
+  --sl-color-gray-6: var(--or-surface-light);
+  --sl-color-gray-7: var(--or-bg-light);
+  --sl-color-black: var(--or-white);
+  --sl-color-accent-low: var(--or-accent-low-light);
+  --sl-color-accent: var(--or-accent-light);
+  --sl-color-accent-high: var(--or-accent-hover-light);
+  --sl-color-hairline-light: var(--or-border-light);
+  --sl-color-hairline: var(--or-border-light);
+  --sl-color-text: var(--or-ink-secondary-light);
+  --sl-color-text-accent: var(--or-accent-light);
 }
 
 .header,

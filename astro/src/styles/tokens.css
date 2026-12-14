@@ -1,0 +1,38 @@
+:root {
+  --or-bg-light: #fafaf8;
+  --or-surface-light: #f2f2ee;
+  --or-ink-light: #141619;
+  --or-ink-secondary-light: #2d3239;
+  --or-ink-muted-light: #4d535c;
+  --or-ink-subtle-light: #666d77;
+  --or-border-light: #d6d8d3;
+  --or-border-strong-light: #727882;
+  --or-accent-low-light: #e3eefb;
+  --or-accent-light: #0c5db8;
+  --or-accent-hover-light: #094a94;
+  --or-accent-ink-light: #ffffff;
+
+  --or-bg-dark: #111316;
+  --or-surface-dark: #181b20;
+  --or-ink-dark: #e8eaed;
+  --or-ink-secondary-dark: #c4cad3;
+  --or-ink-muted-dark: #9aa1ab;
+  --or-ink-subtle-dark: #7d8590;
+  --or-border-dark: #282d35;
+  --or-border-strong-dark: #636b78;
+  --or-accent-low-dark: #17273b;
+  --or-accent-dark: #6cb4ff;
+  --or-accent-hover-dark: #8cc5ff;
+  --or-accent-high-dark: #9bcaff;
+  --or-accent-ink-dark: #0d131a;
+
+  --or-white: #ffffff;
+
+  --or-font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --or-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --or-nav-height: 3.5rem;
+  --or-container-max: 68rem;
+  --or-container-pad: clamp(1.25rem, 4vw, 2.5rem);
+  --or-radius: 2px;
+}

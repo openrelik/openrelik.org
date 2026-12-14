@@ -1,76 +1,56 @@
+@import "./tokens.css";
+
 @layer base, layout, components;
 
 :root {
   color-scheme: light dark;
 
-  --bg-light: #fafaf8;
-  --surface-light: #f2f2ee;
-  --ink-light: #141619;
-  --ink-secondary-light: #2d3239;
-  --ink-muted-light: #4d535c;
-  --border-light: #d6d8d3;
-  --border-strong-light: #727882;
-  --accent-light: #0c5db8;
-  --accent-hover-light: #094a94;
-  --accent-ink-light: #ffffff;
+  --bg: var(--or-bg-light);
+  --surface: var(--or-surface-light);
+  --ink: var(--or-ink-light);
+  --ink-secondary: var(--or-ink-secondary-light);
+  --ink-muted: var(--or-ink-muted-light);
+  --border: var(--or-border-light);
+  --border-strong: var(--or-border-strong-light);
+  --accent: var(--or-accent-light);
+  --accent-hover: var(--or-accent-hover-light);
+  --accent-ink: var(--or-accent-ink-light);
 
-  --bg-dark: #111316;
-  --surface-dark: #181b20;
-  --ink-dark: #e8eaed;
-  --ink-secondary-dark: #c4cad3;
-  --ink-muted-dark: #9aa1ab;
-  --border-dark: #282d35;
-  --border-strong-dark: #636b78;
-  --accent-dark: #6cb4ff;
-  --accent-hover-dark: #8cc5ff;
-  --accent-ink-dark: #0d131a;
+  --font-sans: var(--or-font-sans);
+  --font-mono: var(--or-font-mono);
 
-  --bg: var(--bg-light);
-  --surface: var(--surface-light);
-  --ink: var(--ink-light);
-  --ink-secondary: var(--ink-secondary-light);
-  --ink-muted: var(--ink-muted-light);
-  --border: var(--border-light);
-  --border-strong: var(--border-strong-light);
-  --accent: var(--accent-light);
-  --accent-hover: var(--accent-hover-light);
-  --accent-ink: var(--accent-ink-light);
-
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  --container-max: 68rem;
-  --container-pad: clamp(1.25rem, 4vw, 2.5rem);
-  --radius: 2px;
+  --container-max: var(--or-container-max);
+  --container-pad: var(--or-container-pad);
+  --radius: var(--or-radius);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: var(--bg-dark);
-    --surface: var(--surface-dark);
-    --ink: var(--ink-dark);
-    --ink-secondary: var(--ink-secondary-dark);
-    --ink-muted: var(--ink-muted-dark);
-    --border: var(--border-dark);
-    --border-strong: var(--border-strong-dark);
-    --accent: var(--accent-dark);
-    --accent-hover: var(--accent-hover-dark);
-    --accent-ink: var(--accent-ink-dark);
+    --bg: var(--or-bg-dark);
+    --surface: var(--or-surface-dark);
+    --ink: var(--or-ink-dark);
+    --ink-secondary: var(--or-ink-secondary-dark);
+    --ink-muted: var(--or-ink-muted-dark);
+    --border: var(--or-border-dark);
+    --border-strong: var(--or-border-strong-dark);
+    --accent: var(--or-accent-dark);
+    --accent-hover: var(--or-accent-hover-dark);
+    --accent-ink: var(--or-accent-ink-dark);
   }
 }
 
 @supports (color: light-dark(white, black)) {
   :root {
-    --bg: light-dark(var(--bg-light), var(--bg-dark));
-    --surface: light-dark(var(--surface-light), var(--surface-dark));
-    --ink: light-dark(var(--ink-light), var(--ink-dark));
-    --ink-secondary: light-dark(var(--ink-secondary-light), var(--ink-secondary-dark));
-    --ink-muted: light-dark(var(--ink-muted-light), var(--ink-muted-dark));
-    --border: light-dark(var(--border-light), var(--border-dark));
-    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
-    --accent: light-dark(var(--accent-light), var(--accent-dark));
-    --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
-    --accent-ink: light-dark(var(--accent-ink-light), var(--accent-ink-dark));
+    --bg: light-dark(var(--or-bg-light), var(--or-bg-dark));
+    --surface: light-dark(var(--or-surface-light), var(--or-surface-dark));
+    --ink: light-dark(var(--or-ink-light), var(--or-ink-dark));
+    --ink-secondary: light-dark(var(--or-ink-secondary-light), var(--or-ink-secondary-dark));
+    --ink-muted: light-dark(var(--or-ink-muted-light), var(--or-ink-muted-dark));
+    --border: light-dark(var(--or-border-light), var(--or-border-dark));
+    --border-strong: light-dark(var(--or-border-strong-light), var(--or-border-strong-dark));
+    --accent: light-dark(var(--or-accent-light), var(--or-accent-dark));
+    --accent-hover: light-dark(var(--or-accent-hover-light), var(--or-accent-hover-dark));
+    --accent-ink: light-dark(var(--or-accent-ink-light), var(--or-accent-ink-dark));
   }
 }
 
@@ -197,7 +177,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem 1.5rem;
-    min-block-size: 3.5rem;
+    min-block-size: var(--or-nav-height);
     max-inline-size: var(--container-max);
     margin-inline: auto;
     padding-block: 0.375rem;
