@@ -24,16 +24,18 @@ const { hasSidebar } = Astro.locals.starlightRoute;
 
   <div class="sl-flex print:hidden right-side-items">
     {shouldRenderSearch && <Search />}
-    <a href="https://github.com/openrelik/" target="_blank" class="md:sl-flex">
+    <a
+      href="https://github.com/openrelik/"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="OpenRelik on GitHub"
+      class="md:sl-flex"
+    >
       <Icon name="github" size="1.2rem" color="var(--sl-color-white)" />
     </a>
-    {
-      hasSidebar && (
-        <div class="sl-hidden md:sl-flex right-group">
-          <ThemeSelect />
-        </div>
-      )
-    }
+    <div class="sl-hidden md:sl-flex right-group">
+      <ThemeSelect />
+    </div>
   </div>
 </div>
 

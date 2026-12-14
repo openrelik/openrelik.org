@@ -119,14 +119,12 @@ const { workers } = data;
     display: flex !important;
     flex-direction: column !important;
     height: 100% !important;
-    border-radius: 8px !important;
-    border: 1px solid #283b60 !important;
-    background: linear-gradient(
-      to bottom,
-      #000000,
-      rgba(40, 59, 96, 0.2)
-    ) !important;
-    transition: background 0.2s ease-in-out !important;
+    border-radius: 2px !important;
+    border: 1px solid var(--sl-color-hairline-light) !important;
+    background: var(--sl-color-bg) !important;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease !important;
   }
 
   /* Target the internal container of Starlight's Card */
@@ -138,10 +136,7 @@ const { workers } = data;
   }
 
   :global(.card:hover) {
-    background: linear-gradient(
-      to bottom,
-      #0a0a0a,
-      rgba(40, 59, 96, 0.35)
-    ) !important;
+    border-color: var(--sl-color-gray-4) !important;
+    background: var(--sl-color-gray-6) !important;
   }
 </style>
