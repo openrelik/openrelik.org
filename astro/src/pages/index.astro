@@ -16,6 +16,18 @@ const googleAnalyticsId = "G-SCW4HC2P0N";
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      (() => {
+        try {
+          const stored = localStorage.getItem("starlight-theme");
+          if (stored === "light" || stored === "dark") {
+            const meta = document.querySelector('meta[name="color-scheme"]');
+            if (meta) meta.setAttribute("content", stored);
+            document.documentElement.dataset.theme = stored;
+          }
+        } catch {}
+      })();
+    </script>
     <title>OpenRelik — Forensic processing grounded in verifiable facts</title>
     <meta
       name="description"
@@ -47,22 +59,60 @@ const googleAnalyticsId = "G-SCW4HC2P0N";
           <span>OpenRelik</span>
         </a>
 
-        <nav class="primary-nav" aria-label="Primary">
-          <ul>
-            <li><a href="/docs/">Docs</a></li>
-            <li><a href="/workers/">Workers</a></li>
-            <li><a href="/changelog/">Changelog</a></li>
-            <li>
-              <a
-                href="https://github.com/openrelik/"
-                target="_blank"
-                rel="noopener noreferrer"
+        <div class="header-actions">
+          <nav class="primary-nav" aria-label="Primary">
+            <ul>
+              <li><a href="/docs/">Docs</a></li>
+              <li><a href="/workers/">Workers</a></li>
+              <li><a href="/changelog/">Changelog</a></li>
+              <li>
+                <a
+                  href="https://github.com/openrelik/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  GitHub<span class="ext-arrow" aria-hidden="true">↗</span>
+                </a>
+              </li>
+            </ul>
+          </nav>
+
+          <button type="button" class="theme-toggle" data-theme-toggle>
+            <span class="theme-opt-dark">
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
               >
-                GitHub<span class="ext-arrow" aria-hidden="true">↗</span>
-              </a>
-            </li>
-          </ul>
-        </nav>
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+              <span class="visually-hidden">Switch to dark theme</span>
+            </span>
+            <span class="theme-opt-light">
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+              <span class="visually-hidden">Switch to light theme</span>
+            </span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -156,5 +206,62 @@ const googleAnalyticsId = "G-SCW4HC2P0N";
         </section>
       </main>
     </div>
+
+    <script>
+      const storageKey = "starlight-theme";
+      const meta = document.querySelector<HTMLMetaElement>(
+        'meta[name="color-scheme"]'
+      );
+      const toggle = document.querySelector<HTMLButtonElement>(
+        "[data-theme-toggle]"
+      );
+      const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+      type ThemeOverride = "light" | "dark" | null;
+
+      const parseOverride = (value: string | null): ThemeOverride =>
+        value === "light" || value === "dark" ? value : null;
+
+      let activeOverride: ThemeOverride = null;
+      try {
+        activeOverride = parseOverride(localStorage.getItem(storageKey));
+      } catch {}
+
+      function applyOverride(override: ThemeOverride): void {
+        activeOverride = override;
+        if (meta) {
+          meta.content = override ?? "light dark";
+        }
+        if (override) {
+          document.documentElement.dataset.theme = override;
+        } else {
+          delete document.documentElement.dataset.theme;
+        }
+      }
+
+      toggle?.addEventListener("click", () => {
+        const systemScheme = darkQuery.matches ? "dark" : "light";
+        const currentRendered = activeOverride ?? systemScheme;
+        const target = currentRendered === "dark" ? "light" : "dark";
+        const nextOverride: ThemeOverride =
+          target === systemScheme ? null : target;
+
+        applyOverride(nextOverride);
+
+        try {
+          if (nextOverride) {
+            localStorage.setItem(storageKey, nextOverride);
+          } else {
+            localStorage.removeItem(storageKey);
+          }
+        } catch {}
+      });
+
+      window.addEventListener("storage", (event) => {
+        if (event.key === storageKey || event.key === null) {
+          applyOverride(parseOverride(event.newValue));
+        }
+      });
+    </script>
   </body>
 </html>
