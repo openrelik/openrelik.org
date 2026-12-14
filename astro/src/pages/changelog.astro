@@ -1,0 +1,94 @@
+---
+import { getCollection, render } from "astro:content";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import "../styles/changelog.css";
+
+const entries = await getCollection("changelog");
+
+function compareVersionsDesc(
+  a: (typeof entries)[number],
+  b: (typeof entries)[number]
+): number {
+  if (a.data.date && b.data.date) {
+    return b.data.date.localeCompare(a.data.date);
+  }
+  const partsA = a.data.version
+    .split(".")
+    .map((n) => Number.parseInt(n, 10) || 0);
+  const partsB = b.data.version
+    .split(".")
+    .map((n) => Number.parseInt(n, 10) || 0);
+  const isCalVerA = partsA[0] >= 2000;
+  const isCalVerB = partsB[0] >= 2000;
+  if (isCalVerA !== isCalVerB) return isCalVerA ? 1 : -1;
+
+  const len = Math.max(partsA.length, partsB.length);
+  for (let i = 0; i < len; i += 1) {
+    const diff = (partsB[i] ?? 0) - (partsA[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+const sorted = [...entries].sort(compareVersionsDesc);
+const rendered = await Promise.all(
+  sorted.map(async (entry) => {
+    const { Content } = await render(entry);
+    return { entry, Content };
+  })
+);
+---
+
+<SiteLayout
+  title="Changelog — OpenRelik"
+  description="Release notes and version history for OpenRelik."
+  currentPath="/changelog/"
+>
+  <section class="changelog-page">
+    <h1 id="main-content" tabindex="-1">Changelog</h1>
+    <p class="changelog-lead">
+      Release notes and version history for OpenRelik.
+    </p>
+
+    <nav class="changelog-jump" aria-label="Releases">
+      {
+        rendered.map(({ entry }) => (
+          <a href={`#v${entry.data.version}`}>{entry.data.version}</a>
+        ))
+      }
+    </nav>
+
+    <div class="changelog-list">
+      {
+        rendered.map(({ entry, Content }) => (
+          <article class="release-entry" id={`v${entry.data.version}`}>
+            <div class="release-meta">
+              <h2 class="release-version">
+                <a href={`#v${entry.data.version}`}>{entry.data.version}</a>
+              </h2>
+              {entry.data.date && (
+                <time class="release-date" datetime={entry.data.date}>
+                  {entry.data.date}
+                </time>
+              )}
+              {entry.data.url && (
+                <a
+                  class="release-link"
+                  href={entry.data.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Release<span class="ext-arrow" aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
+
+            <div class="release-body">
+              <Content />
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+</SiteLayout>
